@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Robot Quiz Challenge</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #060d18;
+      --panel: #0d1f35;
+      --panel2: #0a1829;
+      --cyan: #38bdf8;
+      --cyan-dim: rgba(56,189,248,0.18);
+      --cyan-glow: rgba(56,189,248,0.45);
+      --green: #4ade80;
+      --red: #f87171;
+      --gold: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #475569;
+      --sub: #94a3b8;
+      --font-mono: 'Share Tech Mono', monospace;
+      --font-display: 'Orbitron', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      padding: 24px 16px;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56,189,248,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(56,189,248,0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 600px;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header { text-align: center; margin-bottom: 22px; }
+    .header-title {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--cyan);
+      letter-spacing: 4px;
+      text-shadow: 0 0 24px var(--cyan-glow);
+      margin-bottom: 4px;
+    }
+    .header-sub { font-size: 0.68rem; color: var(--muted); letter-spacing: 3px; }
+
+    .robot-panel {
+      background: linear-gradient(160deg, #1a3a5c 0%, var(--panel2) 100%);
+      border: 2px solid var(--cyan);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 14px;
+      box-shadow: 0 0 40px rgba(56,189,248,0.15), inset 0 0 30px rgba(56,189,248,0.03);
+      position: relative;
+      overflow: hidden;
+    }
+    .robot-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      animation: scan 2.8s linear infinite;
+    }
+    @keyframes scan { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+
+    .robot-row { display: flex; gap: 18px; align-items: flex-start; }
+    .robot-wrap { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+    .antenna { width: 3px; height: 18px; background: var(--cyan); border-radius: 2px; box-shadow: 0 0 8px var(--cyan); margin-bottom: 2px; }
+    .antenna-dot { width: 8px; height: 8px; background: var(--cyan); border-radius: 50%; margin: -4px auto 4px; box-shadow: 0 0 10px var(--cyan); animation: blink 1.2s ease-in-out infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+    .robot-emoji { font-size: 54px; line-height: 1; filter: drop-shadow(0 0 10px rgba(56,189,248,0.5)); }
+    .robot-face { font-family: var(--font-mono); text-align: center; font-size: 0.78rem; line-height: 1.3; color: var(--cyan); margin-top: 4px; text-shadow: 0 0 8px var(--cyan-glow); }
+
+    .terminal { flex: 1; }
+    .terminal-box { background: rgba(0,0,0,0.45); border: 1px solid rgba(56,189,248,0.25); border-radius: 8px; padding: 12px 14px; min-height: 76px; }
+    .terminal-label { font-size: 0.65rem; color: var(--green); letter-spacing: 2px; margin-bottom: 5px; }
+    .terminal-msg { font-size: 0.82rem; color: #7dd3fc; line-height: 1.55; }
+    .cursor { display: inline-block; color: var(--cyan); animation: blink 0.8s step-end infinite; }
+
+    .progress-wrap { margin-top: 12px; }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--muted); margin-bottom: 4px; letter-spacing: 1px; }
+    .progress-bar-bg { background: rgba(0,0,0,0.3); border-radius: 4px; height: 7px; border: 1px solid rgba(56,189,248,0.15); }
+    .progress-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #1d4ed8, var(--cyan)); box-shadow: 0 0 10px var(--cyan-glow); transition: width 0.5s ease; }
+
+    .q-card { background: rgba(10,24,41,0.92); border: 1px solid rgba(56,189,248,0.22); border-radius: 12px; padding: 22px; margin-bottom: 12px; }
+    .q-label { font-size: 0.65rem; color: var(--cyan); letter-spacing: 3px; margin-bottom: 10px; }
+    .q-text { font-size: 0.98rem; color: var(--text); line-height: 1.65; margin-bottom: 20px; }
+
+    .options { display: flex; flex-direction: column; gap: 9px; }
+    .opt-btn {
+      background: rgba(30,58,95,0.28); border: 1px solid rgba(56,189,248,0.18); border-radius: 8px;
+      padding: 11px 15px; color: var(--sub); text-align: left; cursor: pointer;
+      font-family: var(--font-mono); font-size: 0.88rem;
+      display: flex; align-items: center; gap: 10px; transition: all 0.18s ease;
+    }
+    .opt-btn:hover:not(:disabled) { transform: translateX(5px); border-color: var(--cyan); color: var(--text); background: rgba(56,189,248,0.08); }
+    .opt-btn.selected { background: rgba(29,78,216,0.28); border-color: var(--cyan); color: var(--text); }
+    .opt-btn.correct { background: rgba(74,222,128,0.14); border-color: var(--green); color: var(--green); }
+    .opt-btn.wrong   { background: rgba(248,113,113,0.14); border-color: var(--red); color: var(--red); }
+    .opt-letter { color: var(--muted); min-width: 18px; font-size: 0.8rem; }
+    .opt-icon { margin-left: auto; }
+
+    .explanation { margin-top: 14px; border-radius: 8px; padding: 12px 14px; font-size: 0.82rem; line-height: 1.55; color: var(--sub); }
+    .explanation.correct { background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.3); }
+    .explanation.wrong   { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.3); }
+    .explanation .ok  { color: var(--green); font-weight: bold; }
+    .explanation .bad { color: var(--red); font-weight: bold; }
+
+    .action-btn { width: 100%; padding: 13px; border-radius: 8px; font-family: var(--font-mono); font-size: 0.9rem; letter-spacing: 1.5px; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-confirm { background: linear-gradient(135deg, #1e40af, #1d4ed8); color: white; border: 1px solid var(--cyan) !important; box-shadow: 0 0 18px rgba(56,189,248,0.25); }
+    .btn-confirm:hover:not(:disabled) { box-shadow: 0 0 30px rgba(56,189,248,0.45); transform: translateY(-1px); }
+    .btn-confirm:disabled { background: rgba(30,58,95,0.3); color: var(--muted); border-color: rgba(56,189,248,0.15) !important; cursor: not-allowed; box-shadow: none; }
+    .btn-next { background: linear-gradient(135deg, #065f46, #047857); color: white; border: 1px solid var(--green) !important; box-shadow: 0 0 18px rgba(74,222,128,0.25); }
+    .btn-next:hover { box-shadow: 0 0 30px rgba(74,222,128,0.45); transform: translateY(-1px); }
+
+    .dots { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(56,189,248,0.18); border: 1px solid transparent; transition: all 0.3s; }
+    .dot.done-ok  { background: var(--green); }
+    .dot.done-bad { background: var(--red); }
+    .dot.active   { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px var(--cyan-glow); }
+
+    #result-screen { display: none; text-align: center; }
+    .result-panel { background: linear-gradient(160deg, #1a3a5c 0%, var(--panel2) 100%); border: 2px solid var(--cyan); border-radius: 16px; padding: 36px 28px; box-shadow: 0 0 50px rgba(56,189,248,0.2); position: relative; overflow: hidden; }
+    .result-panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--cyan), transparent); animation: scan 2.8s linear infinite; }
+    .result-title { font-family: var(--font-display); font-size: 1.1rem; color: var(--cyan); letter-spacing: 3px; margin: 16px 0 8px; text-shadow: 0 0 20px var(--cyan-glow); }
+    .thanks-text { font-family: var(--font-display); font-size: 2rem; font-weight: 900; color: var(--gold); text-shadow: 0 0 40px rgba(251,191,36,0.8); margin: 8px 0 12px; animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.65} }
+    .result-sub { color: var(--sub); font-size: 0.85rem; margin-bottom: 20px; }
+    .score-badges { display: flex; justify-content: center; gap: 10px; margin-bottom: 22px; }
+    .badge { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: bold; }
+    .badge.ok  { background: rgba(74,222,128,0.2); border: 2px solid var(--green); color: var(--green); }
+    .badge.bad { background: rgba(248,113,113,0.2); border: 2px solid var(--red); color: var(--red); }
+    .btn-retry { background: linear-gradient(135deg, #1e40af, #1d4ed8); color: white; border: 1px solid var(--cyan); border-radius: 8px; padding: 11px 28px; cursor: pointer; font-family: var(--font-mono); font-size: 0.9rem; letter-spacing: 1px; transition: all 0.2s; }
+    .btn-retry:hover { box-shadow: 0 0 24px var(--cyan-glow); transform: translateY(-1px); }
+    .terminal-result { background: rgba(0,0,0,0.45); border: 1px solid rgba(56,189,248,0.25); border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; font-size: 0.82rem; color: #7dd3fc; text-align: left; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- QUIZ SCREEN -->
+  <div id="quiz-screen">
+    <div class="header">
+      <div class="header-title">◈ ROBOT QUIZ CHALLENGE ◈</div>
+      <div class="header-sub">SISTEM EVALUASI LOGIKA v2.6C</div>
+    </div>
+
+    <div class="robot-panel">
+      <div class="robot-row">
+        <div class="robot-wrap">
+          <div class="antenna"></div>
+          <div class="antenna-dot"></div>
+          <div class="robot-emoji">🤖</div>
+          <div class="robot-face" id="robot-face">┌───────┐<br>│ o   o │<br>│   -   │<br>└───────┘</div>
+        </div>
+        <div class="terminal">
+          <div class="terminal-box">
+            <div class="terminal-label">TERMINAL OUTPUT:</div>
+            <div class="terminal-msg" id="terminal-msg">SISTEM: Pilih jawaban dan konfirmasi...<span class="cursor">█</span></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-labels">
+              <span>PROGRES MISI</span>
+              <span id="q-counter">PERTANYAAN 1/5</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="q-card">
+      <div class="q-label" id="q-label">▶ SOAL #01</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options"></div>
+      <div class="explanation hidden" id="explanation"></div>
+    </div>
+
+    <button class="action-btn btn-confirm" id="action-btn" disabled>▶ KONFIRMASI JAWABAN</button>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="result-screen">
+    <div class="result-panel">
+      <div class="antenna" style="margin:0 auto 4px;"></div>
+      <div class="antenna-dot" style="margin:0 auto 4px;"></div>
+      <div style="font-size:72px;">🤖</div>
+      <div class="robot-face" id="result-face">┌───────┐<br>│ ^   ^ │<br>│   ▲   │<br>└───────┘</div>
+      <div class="result-title" id="result-title">🎉 MISI SELESAI! 🎉</div>
+      <div class="thanks-text hidden" id="thanks-text">TERIMAKASIH 6C</div>
+      <div class="terminal-result" id="result-terminal"></div>
+      <div class="result-sub" id="result-sub"></div>
+      <div class="score-badges" id="score-badges"></div>
+      <button class="btn-retry" onclick="restartQuiz()">↺ ULANG MISI</button>
+    </div>
+  </div>
+
+</div>
+<script>
+  const questions = [
+    {
+      q: "Jika semua robot bisa terbang, dan ROBO-X adalah robot, apa yang bisa dilakukan ROBO-X?",
+      opts: ["Berenang", "Terbang", "Berlari", "Menggali"],
+      ans: 1,
+      exp: "Karena semua robot bisa terbang dan ROBO-X adalah robot, maka ROBO-X pasti bisa terbang! Ini adalah logika deduksi dasar."
+    },
+    {
+      q: "Ada 3 robot di ruangan. Setiap robot punya 2 tangan. Setiap tangan memegang 1 baut. Berapa total baut di ruangan?",
+      opts: ["3 baut", "4 baut", "6 baut", "9 baut"],
+      ans: 2,
+      exp: "3 robot × 2 tangan × 1 baut = 6 baut total! Kalikan semua variabelnya secara berurutan."
+    },
+    {
+      q: "ROBO-A lebih cepat dari ROBO-B. ROBO-C lebih lambat dari ROBO-B. Siapa yang paling cepat?",
+      opts: ["ROBO-B", "ROBO-C", "ROBO-A", "Sama semua"],
+      ans: 2,
+      exp: "Urutan kecepatan: ROBO-A > ROBO-B > ROBO-C. Jadi ROBO-A adalah yang paling cepat!"
+    },
+    {
+      q: "Sebuah robot mengisi baterai 20% setiap jam. Mulai dari 0%, berapa jam untuk mencapai 100%?",
+      opts: ["4 jam", "5 jam", "6 jam", "10 jam"],
+      ans: 1,
+      exp: "100% ÷ 20% per jam = 5 jam. Pembagian sederhana untuk menyelesaikan misi pengisian daya!"
+    },
+    {
+      q: "Robot hanya berbohong pada hari Senin & Selasa, hari lain selalu jujur. Robot berkata 'Kemarin aku berbohong'. Hari apa sekarang?",
+      opts: ["Senin", "Selasa", "Rabu", "Kamis"],
+      ans: 2,
+      exp: "Jika hari ini Rabu (jujur), kemarin adalah Selasa — hari berbohong. Pernyataan 'kemarin aku berbohong' = BENAR ✓. Jika Selasa (hari berbohong), berarti pernyataan itu bohong, artinya kemarin tidak berbohong — tapi kemarin (Senin) adalah hari berbohong. Kontradiksi! Jawaban: Rabu."
+    }
+  ];
+
+  const FACES = {
+    thinking: "┌───────┐<br>│ o   o │<br>│   -   │<br>└───────┘",
+    happy:    "┌───────┐<br>│ ^   ^ │<br>│   ▲   │<br>└───────┘",
+    sad:      "┌───────┐<br>│ T   T │<br>│   ▼   │<br>└───────┘"
+  };
+
+  let current = 0, selected = null, confirmed = false, score = 0, wrongList = [];
+
+  function init() { renderDots(); renderQuestion(); }
+
+  function renderDots() {
+    const el = document.getElementById('dots');
+    el.innerHTML = '';
+    for (let i = 0; i < questions.length; i++) {
+      const d = document.createElement('div');
+      d.className = 'dot' + (i === current ? ' active' : i < current ? (wrongList.includes(i) ? ' done-bad' : ' done-ok') : '');
+      el.appendChild(d);
+    }
+  }
+
+  function renderQuestion() {
+    const q = questions[current];
+    document.getElementById('q-label').textContent = '▶ SOAL #' + String(current+1).padStart(2,'0');
+    document.getElementById('q-text').textContent = q.q;
+    document.getElementById('q-counter').textContent = 'PERTANYAAN ' + (current+1) + '/5';
+    document.getElementById('progress-fill').style.width = (current / questions.length * 100) + '%';
+    document.getElementById('explanation').className = 'explanation hidden';
+    document.getElementById('explanation').innerHTML = '';
+
+    const optsEl = document.getElementById('options');
+    optsEl.innerHTML = '';
+    q.opts.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.innerHTML = '<span class="opt-letter">' + String.fromCharCode(65+i) + '.</span>' + opt;
+      btn.onclick = () => selectOpt(i);
+      optsEl.appendChild(btn);
+    });
+
+    selected = null; confirmed = false;
+    document.getElementById('robot-face').innerHTML = FACES.thinking;
+    setTerminal('SISTEM: Pilih jawaban dan konfirmasi...');
+    const btn = document.getElementById('action-btn');
+    btn.textContent = '▶ KONFIRMASI JAWABAN';
+    btn.className = 'action-btn btn-confirm';
+    btn.disabled = true;
+    btn.onclick = confirmAnswer;
+  }
+
+  function selectOpt(i) {
+    if (confirmed) return;
+    selected = i;
+    document.querySelectorAll('.opt-btn').forEach((b, idx) => b.classList.toggle('selected', idx === i));
+    document.getElementById('action-btn').disabled = false;
+  }
+
+  function confirmAnswer() {
+    if (selected === null) return;
+    confirmed = true;
+    const q = questions[current];
+    const correct = selected === q.ans;
+
+    if (correct) { score++; document.getElementById('robot-face').innerHTML = FACES.happy; setTerminal('SISTEM: BENAR! Logika kamu sangat baik! ✓'); }
+    else { wrongList.push(current); document.getElementById('robot-face').innerHTML = FACES.sad; setTerminal('SISTEM: SALAH! Mari belajar dari kesalahan...'); }
+
+    document.querySelectorAll('.opt-btn').forEach((b, i) => {
+      b.disabled = true;
+      if (i === q.ans) { b.classList.add('correct'); b.innerHTML += '<span class="opt-icon">✓</span>'; }
+      else if (i === selected && !correct) { b.classList.add('wrong'); b.innerHTML += '<span class="opt-icon">✗</span>'; }
+    });
+
+    const expEl = document.getElementById('explanation');
+    expEl.className = 'explanation ' + (correct ? 'correct' : 'wrong');
+    expEl.innerHTML = correct
+      ? '<span class="ok">✓ BENAR! </span>' + q.exp
+      : '<span class="bad">✗ SALAH! </span>' + q.exp;
+
+    const btn = document.getElementById('action-btn');
+    btn.textContent = current+1 >= questions.length ? '▶ LIHAT HASIL' : '▶ SOAL BERIKUTNYA';
+    btn.className = 'action-btn btn-next';
+    btn.onclick = nextQuestion;
+  }
+
+  function nextQuestion() {
+    if (current + 1 >= questions.length) { showResult(); return; }
+    current++; renderDots(); renderQuestion();
+  }
+
+  function showResult() {
+    document.getElementById('quiz-screen').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'block';
+    const perfect = score === questions.length;
+    document.getElementById('result-face').innerHTML = perfect ? FACES.happy : FACES.sad;
+    if (perfect) {
+      document.getElementById('result-title').textContent = '🎉 MISI SELESAI! 🎉';
+      document.getElementById('thanks-text').classList.remove('hidden');
+      document.getElementById('result-sub').textContent = 'Kalian adalah murid-murid terbaik di galaksi! ⭐';
+      document.getElementById('result-terminal').innerHTML = '▶ SISTEM: Performa sempurna! Terimakasih 6C! 🎉<span class="cursor">█</span>';
+    } else {
+      document.getElementById('result-title').textContent = 'MISI BELUM SELESAI';
+      document.getElementById('thanks-text').classList.add('hidden');
+      document.getElementById('result-sub').textContent = 'Skor kamu: ' + score + '/5. Semangat coba lagi!';
+      document.getElementById('result-terminal').innerHTML = '▶ SISTEM: Analisis selesai. Skor = ' + score + '/5<span class="cursor">█</span>';
+    }
+    const badges = document.getElementById('score-badges');
+    badges.innerHTML = '';
+    for (let i = 0; i < questions.length; i++) {
+      const b = document.createElement('div');
+      b.className = 'badge ' + (wrongList.includes(i) ? 'bad' : 'ok');
+      b.textContent = wrongList.includes(i) ? '✗' : '✓';
+      badges.appendChild(b);
+    }
+  }
+
+  function restartQuiz() {
+    current = 0; selected = null; confirmed = false; score = 0; wrongList = [];
+    document.getElementById('result-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'block';
+    renderDots(); renderQuestion();
+  }
+
+  function setTerminal(msg) {
+    document.getElementById('terminal-msg').innerHTML = msg + '<span class="cursor">█</span>';
+  }
+
+  init();
+</script>
+</body>
+</html>
